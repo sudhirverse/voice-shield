@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  contacts  Contact[]
+  alerts    Alert[]
+}
+
+model Contact {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Alert {
+  id               String            @id @default(uuid())
+  userId           String?
+  user             User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status           String            @default("PENDING") // PENDING, ACTIVE, RESOLVED
+  triggerType      String            // VOICE, BUTTON, SHAKE
+  createdAt        DateTime          @default(now())
+  resolvedAt       DateTime?
+  
+  trackingSessions TrackingSession[]
+}
+
+model TrackingSession {
+  id        String            @id @default(uuid())
+  alertId   String
+  alert     Alert             @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  isActive  Boolean           @default(true)
+  createdAt DateTime          @default(now())
+  endedAt   DateTime?
+  
+  locations LocationHistory[]
+}
+
+model LocationHistory {
+  id                String          @id @default(uuid())
+  trackingSessionId String
+  session           TrackingSession @relation(fields: [trackingSessionId], references: [id], onDelete: Cascade)
+  latitude          Float
+  longitude         Float
+  accuracy          Float?
+  timestamp         DateTime        @default(now())
+}
